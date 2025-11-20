@@ -1,24 +1,32 @@
-const express = require('express')
-const api = require('./api')
-const middleware = require('./middleware')
-const bodyParser = require('body-parser')
+require("dotenv").config();
+console.log("DEBUG: MONGODB_URI =", process.env.MONGODB_URI);
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
 
+const productRoutes = require("./routes/products");
 
-// Set the port
-const port = process.env.PORT || 3000
-// Boot the app
-const app = express()
-// Register the public directory
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
 app.use(express.static(__dirname + '/public'));
-// register the routes
-app.use(bodyParser.json())
-app.use(middleware.cors)
-app.get('/', api.handleRoot)
-app.get('/products', api.listProducts)
-app.get('/products/:id', api.getProduct)
-app.put('/products/:id', api.editProduct)
-app.delete('/products/:id', api.deleteProduct)
-app.post('/products', api.createProduct)
-// Boot the server
-app.listen(port, () => console.log(`Server listening on port ${port}`))
 
+// Connect to MongoDB
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => console.log("MongoDB connected"))
+  .catch((err) => {
+    console.error("MongoDB connection error:", err);
+  });
+// Root route
+app.get("/", (req, res) => {
+  res.json({ message: "Welcome to the Products API!" });
+});
+
+// Products routes
+app.use("/products", productRoutes);
+
+// Start server
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`Server running on port ${port}`));
